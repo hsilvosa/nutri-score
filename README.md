@@ -2,8 +2,8 @@
 
 This repository provides a machine learning framework for food quality assessment using the global Open Food Facts Historical Snapshot dataset (`D:\datasets\open-food-facts`). It features two model architectures:
 
-1. **Ingredient-to-NOVA Classifier (`text-classification`)**: A high-precision multilingual sequence and n-gram ensemble classifier that predicts the NOVA processing level (groups 1 to 4) directly from uncompressed raw ingredient strings.
-2. **Nutri-Score Predictor (`tabular` / `multi-modal`)**: A multi-modal gradient-boosted ensemble that estimates Nutri-Score grades (A to E) and continuous numerical scores when nutritional values are partially or fully missing.
+1. **Ingredient-to-NOVA Classifier (`text-classification`)**: A multilingual TF-IDF n-gram and gradient-boosting classifier that predicts the NOVA processing level (groups 1 to 4) directly from raw ingredient strings.
+2. **Nutri-Score Predictor (`tabular` / `multi-modal`)**: A gradient-boosted classifier and regressor that estimate Nutri-Score grades (A to E) and continuous numerical scores when nutritional values are partially or fully missing.
 
 Both models are formatted, staged, and ready for deployment on the Hugging Face Hub.
 
@@ -25,7 +25,7 @@ The pipeline processes product catalog snapshots from [hsilvosa/open-food-facts]
 ### 1. Multilingual NOVA Group Classifier
 - **Task**: Multi-class text classification.
 - **Pipeline Tag**: `text-classification`
-- **Architecture**: Gradient Boosted N-Gram Ensemble with domain additive indicators and transformer representations (`xlm-roberta-base`).
+- **Architecture**: TF-IDF word n-grams (1–3, 4,000 features) plus an E-number additive count, classified with scikit-learn's `HistGradientBoostingClassifier`. The reported results come from this model; a transformer path (`xlm-roberta-base`) exists in `src/models/nova_classifier.py` but is not trained yet (see Next Steps).
 - **Input**: Raw ingredient list strings.
 - **Output**: Class probabilities for NOVA 1, NOVA 2, NOVA 3, and NOVA 4.
 
@@ -49,7 +49,7 @@ The pipeline processes product catalog snapshots from [hsilvosa/open-food-facts]
 ### 2. Multi-Modal Nutri-Score Predictor
 - **Task**: Multi-task joint classification and regression under missing data.
 - **Pipeline Tag**: `tabular-classification`
-- **Architecture**: Gradient Boosted Ensemble combined with nutrient missingness masks and text category embeddings.
+- **Architecture**: `HistGradientBoostingClassifier` (grade) and `HistGradientBoostingRegressor` (score) over nutrient values, per-nutrient missingness flags, and TF-IDF features of the product's text context.
 - **Input**: Available macronutrients + missing flags + text context.
 - **Output**: 5-class Nutri-Score grade logits (A-E) and continuous score regression output.
 
@@ -72,6 +72,12 @@ The pipeline processes product catalog snapshots from [hsilvosa/open-food-facts]
 | **E** | 0.9424 | 0.9171 | 0.9296 | 1641 |
 
 ---
+
+## Next Steps
+
+- Train and evaluate the `xlm-roberta-base` path in `NOVAClassifier` and compare it with the TF-IDF + gradient-boosting model, or combine both.
+- Improve NOVA 2 (culinary ingredients), the weakest class (F1 0.4051 on 49 test products), for example with class weighting or more examples.
+- Report a majority-class and rule-based baseline next to both models.
 
 ## Repository Structure
 
